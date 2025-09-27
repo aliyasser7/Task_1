@@ -14,6 +14,13 @@ const perkSchema = Joi.object({
   // merchant is optional
   merchant: Joi.string().allow('')
 
+});
+
+const schema2 = Joi.object({
+  // check that title is at least 2 characters long, and required
+  title: Joi.string().min(2).required(),
+ 
+
 }); 
 
   
@@ -70,7 +77,17 @@ export async function createPerk(req, res, next) {
 // TODO
 // Update an existing perk by ID and validate only the fields that are being updated 
 export async function updatePerk(req, res, next) {
-  
+  try {
+    // validate request body against schema
+    const { value, error } = schema2.validate(req.body);
+    if (error) return res.status(400).json({ message: error.message });
+     // ...value spreads the validated fields
+    const doc = await Perk.findByIdAndUpdate(req.params.id,{ ...value});
+    res.status(201).json({ perk: doc });
+  } catch (err) {
+    if (err.code === 11000) return res.status(409).json({ message: 'Duplicate perk for this merchant' });
+    next(err);
+  }
 }
 
 
